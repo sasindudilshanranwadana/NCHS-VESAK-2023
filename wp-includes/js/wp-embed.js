@@ -43,7 +43,7 @@
 			return;
 		}
 
-		if ( /[^a-zA-Z0-9]/.test( data.secret ) ) {
+		if ( typeof data.secret !== 'string' || ! /^[a-zA-Z0-9]+$/.test( data.secret ) ) {
 			return;
 		}
 
@@ -78,18 +78,19 @@
 
 			/* Link to a specific URL on request. */
 			if ( 'link' === data.message ) {
-				sourceURL = document.createElement( 'a' );
-				targetURL = document.createElement( 'a' );
-
-				sourceURL.href = source.getAttribute( 'src' );
-				targetURL.href = data.value;
-
-				/* Only continue if link hostname matches iframe's hostname. */
-				if ( targetURL.host === sourceURL.host ) {
-					if ( document.activeElement === source ) {
-						window.top.location.href = data.value;
-					}
+				if ( document.activeElement !== source || ! window.URL ) {
+					continue;
 				}
+				try {
+					sourceURL = new window.URL( source.src );
+					targetURL = new window.URL( data.value, sourceURL.href );
+				} catch ( error ) {
+					continue;
+				}
+				if ( ! /^https?:$/.test( sourceURL.protocol ) || sourceURL.protocol !== targetURL.protocol || sourceURL.origin !== targetURL.origin ) {
+					continue;
+				}
+				window.top.location.href = sourceURL.origin + targetURL.pathname + targetURL.search + targetURL.hash;
 			}
 		}
 	};
@@ -117,8 +118,8 @@
 				if ( ! random || ! random.getRandomValues ) {
 					continue;
 				}
-				secret = Array.prototype.map.call( random.getRandomValues( new Uint8Array( 16 ) ), function ( value ) {
-					return ( '0' + value.toString( 16 ) ).slice( -2 );
+				secret = Array.prototype.map.call( random.getRandomValues( new Uint32Array( 10 ) ), function ( value ) {
+					return ( value % 36 ).toString( 36 );
 				} ).join( '' );
 				source.src += '#?secret=' + secret;
 				source.setAttribute( 'data-secret', secret );
@@ -136,10 +137,14 @@
 			 * loaded before wp-embed.js was loaded. When the ready message is received by the post embed window, the
 			 * window will then (re-)send the height message right away.
 			 */
-			source.contentWindow.postMessage( {
-				message: 'ready',
-				secret: secret
-			}, '*' );
+			var frameURL = document.createElement( 'a' );
+			frameURL.href = source.src;
+			if ( /^https?:$/.test( frameURL.protocol ) ) {
+				source.contentWindow.postMessage( {
+					message: 'ready',
+					secret: secret
+				}, frameURL.protocol + '//' + frameURL.host );
+			}
 		}
 	}
 
