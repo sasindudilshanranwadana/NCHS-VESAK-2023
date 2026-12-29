@@ -1,6 +1,20 @@
 {
     "require": {
-        "google/apiclient": "2.7.2",
+        "google/apiclient": "^2.14",
         "sabre/dav": "~3.2.0"
+    },
+    "config": {
+        "platform": {
+            "php": "7.2.5"
+        }
+    },
+    "scripts": {
+        "pre-autoload-dump": "Google\\Task\\Composer::cleanup"
+    },
+    "extra": {
+        "google/apiclient-services": [
+            "Drive",
+            "DriveActivity"
+        ]
     }
 }

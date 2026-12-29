@@ -177,21 +177,12 @@ function two_connect_script(i, scripts_list=null) {
 function two_connect_font(data){
     let font_face = data.font_face;
 
-    if(font_face.indexOf("font-display")>=0){
-        const regex = /font-display:[ ]*[a-z]*[A-Z]*;/g;
-        while ((m = regex.exec(font_face)) !== null) {
-            if (m.index === regex.lastIndex) {
-                regex.lastIndex++;
-            }
-
-            m.forEach((match, groupIndex) => {
-                console.log(match);
-                font_face.replace(match, "font-display: swap;");
-            });
+    font_face = font_face.replace(/{[^}]*}/g, function(block) {
+        if (/font-display\s*:/i.test(block)) {
+            return block.replace(/font-display\s*:\s*[^;}\s]*/gi, "font-display: swap");
         }
-    }else{
-        font_face = font_face.replace("}", ";font-display: swap;}");
-    }
+        return block.slice(0, -1) + ";font-display: swap;}";
+    });
     if(typeof data.main_url != "undefined"){
         font_face = font_face.replace(data.main_url, data.url);
     }

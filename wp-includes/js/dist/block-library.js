@@ -15767,7 +15767,7 @@ const variations_variations = [{
   title: 'Imgur',
   icon: embedPhotoIcon,
   description: (0,external_wp_i18n_namespaceObject.__)('Embed Imgur content.'),
-  patterns: [/^https?:\/\/(.+\.)?imgur\.com\/.+/i],
+  patterns: [/^https?:\/\/(?:[a-z0-9-]+\.)*imgur\.com\/.+/i],
   attributes: {
     providerNameSlug: 'imgur',
     responsive: true
@@ -15859,7 +15859,7 @@ const variations_variations = [{
   title: 'Slideshare',
   icon: embedContentIcon,
   description: (0,external_wp_i18n_namespaceObject.__)('Embed Slideshare content.'),
-  patterns: [/^https?:\/\/(.+?\.)?slideshare\.net\/.+/i],
+  patterns: [/^https?:\/\/(?:[a-z0-9-]+\.)*slideshare\.net\/.+/i],
   attributes: {
     providerNameSlug: 'slideshare',
     responsive: true
@@ -15869,7 +15869,7 @@ const variations_variations = [{
   title: 'SmugMug',
   icon: embedPhotoIcon,
   description: (0,external_wp_i18n_namespaceObject.__)('Embed SmugMug content.'),
-  patterns: [/^https?:\/\/(.+\.)?smugmug\.com\/.*/i],
+  patterns: [/^https?:\/\/(?:[a-z0-9-]+\.)*smugmug\.com\/.*/i],
   attributes: {
     providerNameSlug: 'smugmug',
     previewable: false,
@@ -15912,7 +15912,7 @@ const variations_variations = [{
   icon: embedTumblrIcon,
   keywords: [(0,external_wp_i18n_namespaceObject.__)('social')],
   description: (0,external_wp_i18n_namespaceObject.__)('Embed a Tumblr post.'),
-  patterns: [/^https?:\/\/(.+)\.tumblr\.com\/.+/i],
+  patterns: [/^https?:\/\/(?:[a-z0-9-]+\.)+tumblr\.com\/.+/i],
   attributes: {
     providerNameSlug: 'tumblr',
     responsive: true
