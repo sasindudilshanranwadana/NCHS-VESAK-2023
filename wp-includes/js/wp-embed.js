@@ -104,6 +104,7 @@
 		var isIE10 = -1 !== navigator.appVersion.indexOf( 'MSIE 10' ),
 			isIE11 = !!navigator.userAgent.match( /Trident.*rv:11\./ ),
 			iframes = document.querySelectorAll( 'iframe.wp-embedded-content' ),
+			random = window.crypto || window.msCrypto,
 			iframeClone, i, source, secret;
 
 		for ( i = 0; i < iframes.length; i++ ) {
@@ -113,7 +114,12 @@
 			secret = source.getAttribute( 'data-secret' );
 			if ( ! secret ) {
 				/* Add secret to iframe */
-				secret = Math.random().toString( 36 ).substr( 2, 10 );
+				if ( ! random || ! random.getRandomValues ) {
+					continue;
+				}
+				secret = Array.prototype.map.call( random.getRandomValues( new Uint8Array( 16 ) ), function ( value ) {
+					return ( '0' + value.toString( 16 ) ).slice( -2 );
+				} ).join( '' );
 				source.src += '#?secret=' + secret;
 				source.setAttribute( 'data-secret', secret );
 			}
