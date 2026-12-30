@@ -13,6 +13,9 @@ namespace Monolog\Handler;
 
 use Monolog\Formatter\FormatterInterface;
 use Monolog\Formatter\HtmlFormatter;
+use Monolog\Formatter\LineFormatter;
+use Monolog\LogRecord;
+use Monolog\Utils;
 
 /**
  * Base class for all mail handlers
@@ -22,20 +25,22 @@ use Monolog\Formatter\HtmlFormatter;
 abstract class MailHandler extends AbstractProcessingHandler
 {
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
     public function handleBatch(array $records): void
     {
         $messages = [];
 
         foreach ($records as $record) {
-            if ($record['level'] < $this->level) {
+            if ($record->level->isLowerThan($this->level)) {
                 continue;
             }
-            $messages[] = $this->processRecord($record);
+
+            $message = $this->processRecord($record);
+            $messages[] = $message;
         }
 
-        if (!empty($messages)) {
+        if (\count($messages) > 0) {
             $this->send((string) $this->getFormatter()->formatBatch($messages), $messages);
         }
     }
@@ -45,22 +50,27 @@ abstract class MailHandler extends AbstractProcessingHandler
      *
      * @param string $content formatted email body to be sent
      * @param array  $records the array of log records that formed this content
+     *
+     * @phpstan-param non-empty-array<LogRecord> $records
      */
     abstract protected function send(string $content, array $records): void;
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    protected function write(array $record): void
+    protected function write(LogRecord $record): void
     {
-        $this->send((string) $record['formatted'], [$record]);
+        $this->send((string) $record->formatted, [$record]);
     }
 
-    protected function getHighestRecord(array $records): array
+    /**
+     * @phpstan-param non-empty-array<LogRecord> $records
+     */
+    protected function getHighestRecord(array $records): LogRecord
     {
         $highestRecord = null;
         foreach ($records as $record) {
-            if ($highestRecord === null || $highestRecord['level'] < $record['level']) {
+            if ($highestRecord === null || $record->level->isHigherThan($highestRecord->level)) {
                 $highestRecord = $record;
             }
         }
@@ -68,15 +78,28 @@ abstract class MailHandler extends AbstractProcessingHandler
         return $highestRecord;
     }
 
+    /**
+     * Whether the formatted body should be sent as text/html rather than text/plain
+     *
+     * The decision is taken from the formatter where possible: the body of a plain-text
+     * LineFormatter can start with whatever the log message starts with, so sniffing its
+     * first byte would let record data pick the content type of the mail.
+     */
     protected function isHtmlBody(string $body): bool
     {
-        return substr($body, 0, 1) === '<';
+        $formatter = Utils::unwrapFormatter($this->getFormatter());
+        if ($formatter instanceof HtmlFormatter) {
+            return true;
+        }
+        if ($formatter instanceof LineFormatter) {
+            return str_starts_with(ltrim($formatter->getFormat()), '<');
+        }
+
+        return ($body[0] ?? null) === '<';
     }
 
     /**
      * Gets the default formatter.
-     *
-     * @return FormatterInterface
      */
     protected function getDefaultFormatter(): FormatterInterface
     {
