@@ -12,20 +12,32 @@
 namespace Monolog\Handler;
 
 use Throwable;
+use Monolog\LogRecord;
 
+/**
+ * Forwards records to at most one handler
+ *
+ * If a handler fails, the exception is suppressed and the record is forwarded to the next handler.
+ *
+ * As soon as one handler handles a record successfully, the handling stops there.
+ */
 class FallbackGroupHandler extends GroupHandler
 {
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
-    public function handle(array $record): bool
+    public function handle(LogRecord $record): bool
     {
-        if ($this->processors) {
+        if (\count($this->processors) > 0) {
             $record = $this->processRecord($record);
         }
         foreach ($this->handlers as $handler) {
             try {
-                $handler->handle($record);
+                if (!$handler->isHandling($record)) {
+                    continue;
+                }
+
+                $handler->handle(clone $record);
                 break;
             } catch (Throwable $e) {
                 // What throwable?
@@ -36,11 +48,11 @@ class FallbackGroupHandler extends GroupHandler
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritDoc
      */
     public function handleBatch(array $records): void
     {
-        if ($this->processors) {
+        if (\count($this->processors) > 0) {
             $processed = [];
             foreach ($records as $record) {
                 $processed[] = $this->processRecord($record);
@@ -50,8 +62,16 @@ class FallbackGroupHandler extends GroupHandler
 
         foreach ($this->handlers as $handler) {
             try {
-                $handler->handleBatch($records);
-                break;
+                $batch = array_filter($records, $handler->isHandling(...));
+                if ([] === $batch) {
+                    continue;
+                }
+
+                $handler->handleBatch(array_map(fn ($record) => clone $record, array_values($batch)));
+                $records = array_diff_key($records, $batch);
+                if ([] === $records) {
+                    break;
+                }
             } catch (Throwable $e) {
                 // What throwable?
             }

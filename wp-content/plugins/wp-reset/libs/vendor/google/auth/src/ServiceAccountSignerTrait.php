@@ -17,7 +17,8 @@
 
 namespace Google\Auth;
 
-use phpseclib\Crypt\RSA;
+use phpseclib3\Crypt\RSA as RSA3;
+use phpseclib4\Crypt\RSA as RSA4;
 
 /**
  * Sign a string using a Service Account private key.
@@ -28,8 +29,10 @@ trait ServiceAccountSignerTrait
      * Sign a string using the service account private key.
      *
      * @param string $stringToSign
-     * @param bool $forceOpenssl Whether to use OpenSSL regardless of
-     *        whether phpseclib is installed. **Defaults to** `false`.
+     * @param bool $forceOpenssl **Deprecated.** OpenSSL is always preferred
+     *        when loaded, so this parameter only disables the phpseclib
+     *        fallback and throws if OpenSSL is not installed. **Defaults to**
+     *        `false`.
      * @return string
      */
     public function signBlob($stringToSign, $forceOpenssl = false)
@@ -37,15 +40,17 @@ trait ServiceAccountSignerTrait
         $privateKey = $this->auth->getSigningKey();
 
         $signedString = '';
-        if (class_exists('\\phpseclib\\Crypt\\RSA') && !$forceOpenssl) {
-            $rsa = new RSA();
-            $rsa->loadKey($privateKey);
-            $rsa->setSignatureMode(RSA::SIGNATURE_PKCS1);
-            $rsa->setHash('sha256');
+        if (extension_loaded('openssl')) {
+            openssl_sign($stringToSign, $signedString, $privateKey, 'sha256WithRSAEncryption');
+        } elseif (!$forceOpenssl && (class_exists(RSA4::class) || class_exists(RSA3::class))) {
+            /** @var string $phpseclib */
+            $phpseclib = class_exists(RSA4::class) ? 'phpseclib4' : 'phpseclib3';
+            $publicKeyLoader = $phpseclib . '\\Crypt\\PublicKeyLoader';
+            $rsaClass = $phpseclib . '\\Crypt\\RSA';
+            $key = $publicKeyLoader::load($privateKey);
+            $rsa = $key->withHash('sha256')->withPadding($rsaClass::SIGNATURE_PKCS1);
 
             $signedString = $rsa->sign($stringToSign);
-        } elseif (extension_loaded('openssl')) {
-            openssl_sign($stringToSign, $signedString, $privateKey, 'sha256WithRSAEncryption');
         } else {
             // @codeCoverageIgnoreStart
             throw new \RuntimeException('OpenSSL is not installed.');

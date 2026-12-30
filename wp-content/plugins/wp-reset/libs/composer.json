@@ -1,11 +1,12 @@
 {
     "require": {
-        "google/apiclient": "^2.14",
-        "sabre/dav": "~3.2.0"
+        "google/apiclient": "^2.19",
+        "sabre/dav": "^4.7",
+        "firebase/php-jwt": "^7.0"
     },
     "config": {
         "platform": {
-            "php": "7.2.5"
+            "php": "8.1.0"
         }
     },
     "scripts": {
@@ -13,8 +14,7 @@
     },
     "extra": {
         "google/apiclient-services": [
-            "Drive",
-            "DriveActivity"
+            "Drive"
         ]
     }
 }
